@@ -5,6 +5,10 @@ class Settings(BaseSettings):
     app_name: str = "PAYTRIX"
     environment: str = "development"
     database_url: str = "sqlite:///./paytrix.db"
+    # Postgres schema that holds this app's tables, so they never clash with
+    # tables of the same name (like "users") that other apps keep in the
+    # same database. Ignored for SQLite.
+    db_schema: str = "paytrix"
     prne_secret: str = "paytrix_dev_prne_secret_change_in_prod"
 
     # Safety kernel thresholds

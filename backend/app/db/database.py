@@ -1,4 +1,4 @@
-from sqlalchemy import create_engine
+from sqlalchemy import MetaData, create_engine, text
 from sqlalchemy.orm import declarative_base, sessionmaker
 from sqlalchemy.pool import NullPool
 
@@ -23,7 +23,11 @@ engine_kwargs = {} if _is_sqlite else {"poolclass": NullPool}
 engine = create_engine(_raw_url, connect_args=connect_args, **engine_kwargs)
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 
-Base = declarative_base()
+SCHEMA = None if _is_sqlite else (settings.db_schema or None)
+
+# Tables live in their own schema on Postgres. The shared Neon database
+# already had a "users" table with other columns, which crashed startup.
+Base = declarative_base(metadata=MetaData(schema=SCHEMA))
 
 
 def get_db():
@@ -37,5 +41,8 @@ def get_db():
 def init_db():
     from app.db import models  # noqa: F401  (register models on Base)
 
+    if SCHEMA:
+        with engine.begin() as conn:
+            conn.execute(text(f'CREATE SCHEMA IF NOT EXISTS "{SCHEMA}"'))
     Base.metadata.create_all(bind=engine)
 
